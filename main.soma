@@ -8,4 +8,20 @@ Require Soma.Host.
 Definition finish (ok : bool) (text : string) : unit :=
   sequence (if ok then system.print_endline text else system.prerr_endline text)
     (fun _ => system.exit (if ok then 0 else 1)).
-Definition main := launch (run_task (fun h k => k (query h)) (fun c k => k (shell c)) finish) finish (Host.argv tt).
+Import request.
+From Corelib Require Import Extraction.
+Parameter executable_name : string.
+Extract Constant executable_name => "Stdlib.Sys.executable_name".
+Parameter realpath : string -> string.
+Extract Constant realpath => "Unix.realpath".
+Parameter dirname : string -> string.
+Extract Constant dirname => "Stdlib.Filename.dirname".
+Definition run_native task :=
+  match configured_backend system.Sys.getenv_opt with
+  | ChatGPT None =>
+    let launcher := cat (dirname (realpath executable_name)) "/scripts/chatgpt" in
+    recover (fun _ => execve launcher (system.Array.of_list [launcher; task]) (getenv_all tt))
+      (fun error => finish false (cat "Cannot start the local ChatGPT broker: " (system.Printexc.to_string error)))
+  | _ => run_task (fun h k => k (query h)) (fun c k => k (shell c)) finish task
+  end.
+Definition main := launch run_native finish (Host.argv tt).

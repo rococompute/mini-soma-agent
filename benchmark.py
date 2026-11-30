@@ -1,7 +1,6 @@
-"""Time a prebuilt CLI. --live makes paid DeepSeek requests on fresh fixtures."""
+"""Time a prebuilt CLI. --live uses the selected provider on fresh fixtures."""
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import statistics
@@ -46,8 +45,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", type=int, default=0, metavar="N")
     args = parser.parse_args()
-    if args.live and not os.environ.get("DEEPSEEK_API_KEY"):
-        parser.error("--live needs DEEPSEEK_API_KEY")
     run([binary, "--version"])
     startup = [run([binary, "--version"])[0] for _ in range(30)]
     print(json.dumps(dict(version_ms=[s * 1000 for s in startup],

@@ -32,3 +32,15 @@ Proof.
   Take history : conversation.
   The rest follows.
 Qed.
+
+(** A DeepSeek API key in the environment does not change the default provider. *)
+Example chatgpt_by_default :
+  configured_backend (fun key => if same key "DEEPSEEK_API_KEY" then Some "example" else None)
+    = ChatGPT None.
+Proof. reflexivity. Qed.
+
+(** The direct DeepSeek API remains explicitly selectable. *)
+Example explicit_deepseek :
+  configured_backend (fun key => if same key "MINI_SOMA_PROVIDER" then Some "deepseek" else None)
+    = DeepSeek None.
+Proof. reflexivity. Qed.

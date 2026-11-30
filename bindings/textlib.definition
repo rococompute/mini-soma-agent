@@ -1,3 +1,4 @@
+split_on_char : Ascii.ascii -> string -> list string.
 trim : string -> string.
   concat : string -> list string -> string.
 OCaml Bind Module "String".

@@ -22,3 +22,37 @@ Definition payload (model : string) (broker : bool) (history : conversation) :=
   obj (fields ++ (if broker then [("system",quoted (snd (List.hd ("","") history)));
     ("messages",messages (List.tl history))] else [("messages",messages history);
     ("thinking",obj [("type",quoted "disabled")])])).
+
+Definition chatgpt_payload (model : string) (history : conversation) :=
+  obj [("model", quoted model);
+       ("instructions", quoted (snd (List.hd ("","") history)));
+       ("input", messages (List.tl history));
+       ("stream", "true"); ("store", "false")].
+
+Inductive backend :=
+| ChatGPT (endpoint : option string)
+| DeepSeek (endpoint : option string)
+| UnknownProvider (name : string).
+
+Definition configured_backend (env : string -> option string) :=
+  let chat := match env "KYKEON_CHATGPT_BROKER" with
+    | Some address => Some address | None => env "MINI_SOMA_BROKER" end in
+  let deep := env "KYKEON_DEEPSEEK_BROKER" in
+  match env "MINI_SOMA_PROVIDER" with
+  | Some "chatgpt" => ChatGPT chat
+  | Some "deepseek" => DeepSeek deep
+  | Some name => UnknownProvider name
+  | None => match chat, deep with
+    | None, Some address => DeepSeek (Some address)
+    | _, _ => ChatGPT chat end
+  end.
+
+Definition query_payload (env : string -> option string) history :=
+  match configured_backend env with
+  | ChatGPT _ => chatgpt_payload (match env "MINI_SOMA_OPENAI_MODEL" with
+      | Some value => value | None => "gpt-6.2-sol" end) history
+  | DeepSeek broker => payload (match env "DEEPSEEK_MODEL" with
+      | Some value => value | None => "deepseek-flash" end)
+      (match broker with Some _ => true | None => false end) history
+  | UnknownProvider _ => ""
+  end.

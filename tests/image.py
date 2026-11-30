@@ -22,11 +22,17 @@ class Broker(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            assert self.path == "/deepseek/v1/messages"
+            chatgpt = self.path == "/chatgpt/codex/responses"
+            assert chatgpt or self.path == "/deepseek/v1/messages"
             assert self.headers["Authorization"] == "Bearer test-cap"
             data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            assert data["system"] and data["model"] == "deepseek-flash"
-            history = data["messages"]
+            if chatgpt:
+                assert data["instructions"] and data["model"] == "test-model"
+                assert data["stream"] is True and data["store"] is False
+                history = data["input"]
+            else:
+                assert data["system"] and data["model"] == "deepseek-flash"
+                history = data["messages"]
             if len(turns) == 0:
                 assert history == [{"role": "user", "content": "repair greeting"}]
                 answer = "missing action"
@@ -40,7 +46,13 @@ class Broker(BaseHTTPRequestHandler):
                 assert len(turns) == 3 and history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
                 answer = "```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n```"
             turns.append(answer)
-            body = json.dumps({"content": [{"type": "text", "text": answer}]}).encode()
+            if chatgpt:
+                message = {"type": "message", "role": "assistant",
+                           "content": [{"type": "output_text", "text": answer}]}
+                event = {"type": "response.completed", "response": {"status": "completed", "output": [message]}}
+                body = ("event: response.completed\r\ndata: " + json.dumps(event) + "\r\n\r\n").encode()
+            else:
+                body = json.dumps({"content": [{"type": "text", "text": answer}]}).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -49,12 +61,13 @@ class Broker(BaseHTTPRequestHandler):
             errors.append(repr(e))
             self.send_error(500)
 
-def boot(disk, port, cmd, expected=0):
+def boot(disk, port, cmd, expected=0, broker_env="MINI_SOMA_BROKER", model="test-model"):
     argv = [tools / "solo5-vmnet", "--no-dns", f"--allow={gateway}/32:{port}", "--",
             tools / "solo5-hvt", "--mem=4096", f"--block:rootfs={disk}", "--",
             project / "_build/mini-soma-agent.hvt", "--console=raw", "--stdin-null",
             "--ipv4-only=true", "--timeout=60", "--cwd=/home/agent",
-            f"--allow={gateway}:{port}", f"--env=KYKEON_DEEPSEEK_BROKER=http://{gateway}:{port}",
+            f"--allow={gateway}:{port}", f"--env={broker_env}=http://{gateway}:{port}",
+            f"--env=MINI_SOMA_OPENAI_MODEL={model}",
             "--dump=/home/agent/greeting", "--cmd=" + cmd.replace(" ", "\\ ")]
     result = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, timeout=80)
@@ -78,9 +91,11 @@ def main():
             assert "mini-soma-agent 0.1.0" in version and "0 system calls" in version
             failure = boot(project / "_build/rootfs.tar", port, "mini-soma-agent test", 1)
             assert "mini-soma.cap" in failure and not turns
-            log = boot(disk, port, "mini-soma-agent 'repair greeting'")
-            assert "Submitted." in log and "greeting (11 bytes) -----\nhello-soma\n" in log, log
-            assert len(turns) == 4 and not errors, errors
+            for broker_env in ("KYKEON_DEEPSEEK_BROKER", "MINI_SOMA_BROKER"):
+                turns.clear()
+                log = boot(disk, port, "mini-soma-agent 'repair greeting'", broker_env=broker_env)
+                assert "Submitted." in log and "greeting (11 bytes) -----\nhello-soma\n" in log, log
+                assert len(turns) == 4 and not errors, errors
         finally:
             broker.shutdown()
     print("HVT boot, four broker turns, real Bash edit, exit status and persistent workspace passed")

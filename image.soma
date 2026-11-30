@@ -52,13 +52,11 @@ Definition start_agent (argv env : list string) (cwd : string) (tty : guest.Tty.
   let report (ok : bool) message := sequence (guest.Guest.console_write (cat message nl))
     (fun _ => ready (if ok then 0 else 256)) in
   let run := fun task =>
-    let broker := match lookup_env "KYKEON_DEEPSEEK_BROKER" env with Some _ => true | None => false end in
-    let model := match lookup_env "DEEPSEEK_MODEL" env with Some s => s | None => "deepseek-flash" end in
     sequence (guest.Vfs.write_file inbox "") (fun _ =>
     let worker := guest.Kernel.start_init ["/usr/bin/mini-soma-effect"] env cwd tty true in
     let finish (ok : bool) message := sequence (guest.Vfs.write_file inbox stop_worker) (fun _ =>
       asyncio.bind worker (fun code => report (ok && Nat.eqb code 0) message)) in
-    run_task (fun h next => asyncio.bind (operation "Q" (payload model broker h) worker) next)
+    run_task (fun h next => asyncio.bind (operation "Q" (query_payload (fun key => lookup_env key env) h) worker) next)
       (fun cmd next => asyncio.bind (operation "S" cmd worker) (fun result =>
         if fst result then next (snd result) else finish false (snd result))) finish task) in
   launch run report args.

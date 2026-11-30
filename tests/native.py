@@ -39,7 +39,7 @@ print('200',end='')
 """)
         curl.chmod(0o755)
         env = dict(os.environ, PATH=str(root) + ":" + os.environ["PATH"],
-                   DEEPSEEK_API_KEY="test-key", DEEPSEEK_MODEL="test-model")
+                   MINI_SOMA_PROVIDER="deepseek", DEEPSEEK_API_KEY="test-key", DEEPSEEK_MODEL="test-model")
         env.pop("KYKEON_DEEPSEEK_BROKER", None)
         proc = subprocess.run([project / 'main.exe', 'fix "greeting"'], cwd=root, env=env,
                               capture_output=True, text=True, timeout=20)

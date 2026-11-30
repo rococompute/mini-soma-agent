@@ -1,6 +1,6 @@
 # mini-soma-agent
 
-A shell-only coding agent written in Soma. The native CLI and the Solo5/HVT image use the same turn loop in [agent.soma](agent.soma). It asks DeepSeek for a single fenced Bash action, runs each action in a fresh shell in the same workspace, returns status and output to the conversation, and stops on the submission command or after twelve requests. The reference workflow is [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent/tree/04d809c).
+A shell-only coding agent written in Soma. The native CLI and the Solo5/HVT image use the same turn loop in [agent.soma](agent.soma). It asks ChatGPT by default (or DeepSeek when selected) for a single fenced Bash action, runs each action in a fresh shell in the same workspace, returns status and output to the conversation, and stops on the submission command or after twelve requests. The reference workflow is [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent/tree/04d809c).
 
 [image.soma](image.soma) is compiled into the ARM64 HVT and called directly by Kykeon's boot sequence. It holds the conversation, chooses when to query or execute, and handles submission. Kykeon provides the guest OS facilities. The disk contains Bash, curl, their dependencies, and a small [Soma I/O worker](helper.soma). The worker performs one operation at a time through a pair of guest files. The [provider and shell operations](effects.soma) are shared with the native CLI. The application uses typed library bindings and compiler-generated OCaml.
 
@@ -12,6 +12,7 @@ On Apple Silicon use the sibling Soma compiler, the prepared sibling Kykeon unik
 container system start
 ./build
 python3 tests/native.py
+python3 tests/chatgpt.py
 python3 tests/image.py
 ```
 
@@ -29,6 +30,8 @@ solo5="$HOME/.opam/kykeon/bin"
 
 ## Native CLI
 
+Sign in to Codex with your ChatGPT account on the host, then run:
+
 ```sh
 ./build native
 agent="$PWD/main.exe"
@@ -36,7 +39,56 @@ cd /path/to/disposable-checkout
 "$agent" 'Fix the failing test and run it.'
 ```
 
-Set `DEEPSEEK_API_KEY` for native requests. `DEEPSEEK_MODEL` defaults to `deepseek-flash`. Bash inherits a minimal environment, executes with the invoking user's filesystem permissions, and uses the workspace as HOME. The runner enforces a 30-second shell deadline, monitors the output file size, and returns up to 8 KiB of output per action. A submission records the model's decision to finish.
+For DeepSeek, set `MINI_SOMA_PROVIDER=deepseek` and `DEEPSEEK_API_KEY`. `DEEPSEEK_MODEL` defaults to `deepseek-flash`. Bash inherits a minimal environment, executes with the invoking user's filesystem permissions, and uses the workspace as HOME. The runner enforces a 30-second shell deadline, monitors the output file size, and returns up to 8 KiB of output per action. A submission records the model's decision to finish.
+
+## Use your ChatGPT subscription
+
+For a task without a configured broker, the native CLI starts a temporary loopback broker for this invocation. The broker
+reads the host's Codex login for each request and accepts a random capability
+scoped to its `chatgpt` route. It uses the Codex backend and the account's plan
+limits. This is Kykeon's existing local integration. It depends on the Codex
+backend protocol and file credential store. If the login expires, refresh it
+with Codex. Set `KYKEON` for a different checkout or `MINI_SOMA_OPENAI_MODEL`
+to select another model available to your account (default `gpt-6.2-sol`).
+
+For the HVT, use the same boot setup as the DeepSeek example with a capability
+bound to `chatgpt` in the broker's tokens file. Put only the capability in the
+guest's `/etc/mini-soma.cap` and pass
+`--env=MINI_SOMA_BROKER=http://GATEWAY:PORT` using the broker's VM-accessible
+address and the matching network allow-list. The guest sends its conversation
+through the broker and executes Bash only after receiving a completed reply.
+A native process using an existing broker can select its capability file with
+`MINI_SOMA_CAP_FILE`. See [Kykeon's broker](https://github.com/rococompute/kykeon/tree/main/broker)
+for route configuration.
+
+## ChatGPT performance
+
+Measured on an Apple M4 Pro running macOS 26.6.1 with the default model,
+`gpt-6.2-sol`, on November 30, 2026. Each live run started with a fresh fixture.
+
+| Task | Passed | Median wall time | Range |
+|---|---:|---:|---:|
+| Native Python clamp repair | 5/5 | 10.91 s | 8.63–14.34 s |
+| Native greeting repair | 3/3 | 8.50 s | 8.40–9.93 s |
+| Fresh HVT greeting repair | 3/3 | 33.17 s | 27.53–59.44 s |
+
+The greeting task used identical input and instructions on both platforms. Each
+result had to submit and match the expected file byte for byte. The native
+clamp benchmark also checked test integrity and hidden boundary cases.
+Model requests accounted for 97.3% of total native clamp wall time.
+
+Median warm `--version` time through process exit was 2.57 ms
+native (30 launches) and 116 ms for a fresh IPv4-only HVT (7 launches).
+Native task timings include starting its private broker. HVT timings include
+guest boot and launcher exit with a prepared disk and running host broker.
+The guest and native environments have different shell tools, and model turns
+vary between runs. [Raw samples](benchmarks/m4-pro-chatgpt.json).
+
+```sh
+python3 benchmark.py --live 5
+python3 benchmark_image.py --native --live 3
+python3 benchmark_image.py --live 3
+```
 
 ## Historical benchmarks
 
@@ -70,7 +122,7 @@ All three IPv4-only Kykeon guests passed the live shell repair in **8.08 s** med
 
 ```sh
 python3 benchmark.py                      # local startup only
-python3 benchmark.py --live 5             # includes paid model calls
+MINI_SOMA_PROVIDER=deepseek python3 benchmark.py --live 5
 container system start
 SOMA=../soma/_build/install/default/bin/soma SOMA_OCAML_SWITCH=default scripts/build-guest
 python3 benchmark_container.py
