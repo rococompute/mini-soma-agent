@@ -1,0 +1,666 @@
+{
+  "host_wall_times": [
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.27200183388777077,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.23680645786225796,
+      "first_request_s": 0.191684499848634
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.04586941609159112,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.11436720890924335,
+      "first_request_s": 0.05357516696676612
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.2123011669609696,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.3141185829881579,
+      "first_request_s": 1.1451267921365798
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.8220285000279546,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 1.0242407920304686,
+      "first_request_s": 0.9245405418332666
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.1546117919497192,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.14374350011348724,
+      "first_request_s": 0.08009262499399483
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.16686133295297623,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.21525270817801356,
+      "first_request_s": 0.1724491249769926
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.7717640418559313,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.9698802498169243,
+      "first_request_s": 0.8768347499426454
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.2432398749515414,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.33830670802854,
+      "first_request_s": 1.1709252500440925
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.2742426670156419,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.21824208390899003,
+      "first_request_s": 0.17628512484952807
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.04550654091872275,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.12584841717034578,
+      "first_request_s": 0.06054433318786323
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.2218538750894368,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.2868339580018073,
+      "first_request_s": 1.111167750088498
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.7983252080157399,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.9652503749821335,
+      "first_request_s": 0.8511437079869211
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.16259533283300698,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.14334625005722046,
+      "first_request_s": 0.07376887509599328
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.16287729097530246,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.22592983418144286,
+      "first_request_s": 0.1747620420064777
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.7562687499448657,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.982884458033368,
+      "first_request_s": 0.8759655000176281
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.1949199168011546,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.3429168751463294,
+      "first_request_s": 1.1733976670075208
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.2800975830759853,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.22249112487770617,
+      "first_request_s": 0.17961779097095132
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.047124290838837624,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.12744229193776846,
+      "first_request_s": 0.061358582926914096
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.132570416899398,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.3169969581067562,
+      "first_request_s": 1.1506665830966085
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.8263359169941396,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 1.007538165897131,
+      "first_request_s": 0.8988751249853522
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.15079562505707145,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.1527130410540849,
+      "first_request_s": 0.08516187500208616
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.1590469169896096,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.2130712498910725,
+      "first_request_s": 0.16860337485559285
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.7522621660027653,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.9892494999803603,
+      "first_request_s": 0.8944717920385301
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.2142788751516491,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.3347797091118991,
+      "first_request_s": 1.165758167160675
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.29104029200971127,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.21681470796465874,
+      "first_request_s": 0.17522079194895923
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.04559870809316635,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.12183075002394617,
+      "first_request_s": 0.057440249947831035
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.1806550410110503,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.3060688329860568,
+      "first_request_s": 1.1308266657870263
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.8747732499614358,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.9789764159359038,
+      "first_request_s": 0.8729224579874426
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.15085216704756021,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.152247125050053,
+      "first_request_s": 0.08789004199206829
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.16156666609458625,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.22410041699185967,
+      "first_request_s": 0.17219920898787677
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.7492531249299645,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.9725929999258369,
+      "first_request_s": 0.8670876249670982
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.2256108748260885,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.320401833159849,
+      "first_request_s": 1.1501753751654178
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.26586525002494454,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.24670591694302857,
+      "first_request_s": 0.20486458390951157
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.04909479198977351,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.11307383398525417,
+      "first_request_s": 0.05257779196836054
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.154071249999106,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.2829406659584492,
+      "first_request_s": 1.1072963329497725
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.8187013750430197,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.9854274168610573,
+      "first_request_s": 0.8816441670060158
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.1457074589561671,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 0.15088987513445318,
+      "first_request_s": 0.08721766714006662
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 0.17902954202145338,
+      "first_request_s": null
+    },
+    {
+      "mode": "running",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 0.221443209098652,
+      "first_request_s": 0.17589408392086625
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "help",
+      "seconds": 0.8053281249012798,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "soma",
+      "workload": "task",
+      "seconds": 1.0028077089227736,
+      "first_request_s": 0.8907599588856101
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "help",
+      "seconds": 1.1735717910341918,
+      "first_request_s": null
+    },
+    {
+      "mode": "fresh",
+      "agent": "swe",
+      "workload": "task",
+      "seconds": 1.3459064171183854,
+      "first_request_s": 1.1678747918922454
+    }
+  ],
+  "in_guest_help": [
+    {
+      "agent": "swe",
+      "seconds": 0.11847633300000004,
+      "max_rss_kib": 43012
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0024872920000000853,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0018409169999999975,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.11471987499999992,
+      "max_rss_kib": 43012
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.11504754199999989,
+      "max_rss_kib": 43016
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.002441041999999838,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0019042499999999407,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.11436162500000013,
+      "max_rss_kib": 42868
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.114446834,
+      "max_rss_kib": 43000
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0024597080000001714,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.001903916000000061,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.11573824999999993,
+      "max_rss_kib": 42884
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.11409533300000008,
+      "max_rss_kib": 42888
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0023592089999999732,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0018059999999999743,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.11483437500000004,
+      "max_rss_kib": 43000
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.12460983299999984,
+      "max_rss_kib": 43000
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0024638749999998932,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "soma",
+      "seconds": 0.0018747080000001137,
+      "max_rss_kib": 10744
+    },
+    {
+      "agent": "swe",
+      "seconds": 0.12652275000000013,
+      "max_rss_kib": 43008
+    }
+  ]
+}

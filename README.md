@@ -90,6 +90,28 @@ python3 benchmark_image.py --native --live 3
 python3 benchmark_image.py --live 3
 ```
 
+## Apple Container comparison without model inference
+
+On an Apple M4 Pro, mini-soma-agent completed a scripted task in **135 ms** in
+a running Apple Container. mini-swe-agent took **222 ms**. Both used the same
+cached Linux arm64 image with 2 vCPUs and 4 GiB of memory. The table shows
+median wall time over 10 runs per case after one warm-up. The comparison used
+mini-swe-agent 2.4.6 at commit `04d809c`.
+
+| Measurement | mini-soma-agent | mini-swe-agent | Soma speedup |
+|---|---:|---:|---:|
+| `--help`, timed inside Linux | 2.1 ms | 114.9 ms | 54× |
+| `--help`, including host `container exec` | 97 ms | 222 ms | 2.28× |
+| Scripted task, running container | 135 ms | 222 ms | 1.64× |
+| Scripted task, fresh `container run --rm` | 984 ms | 1,319 ms | 1.34× |
+
+The `--help` runs made zero provider requests. Median peak resident memory
+during those runs was **10.5 MiB** for mini-soma-agent and **42.0 MiB** for
+mini-swe-agent. The scripted task used four fixed replies from a local HTTP
+server. Both agents recovered from a malformed reply, wrote a file, read it
+back, and submitted. The harness checked the file contents and submission on
+every run. [Raw timing and memory samples](benchmarks/m4-pro-container-comparison.json).
+
 ## Historical benchmarks
 
 These measurements are from the earlier native executable and Linux agent running on stock Kykeon. The dedicated HVT has a different boot and execution path.
