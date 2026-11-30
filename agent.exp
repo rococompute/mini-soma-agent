@@ -1,21 +1,37 @@
-Example valid_soma_action :
-  command_of (cat "```bash" (cat nl (cat "ls" (cat nl "```")))) = Some "ls".
-Proof. reflexivity. Qed.
+(** A single fenced Bash block containing [ls] parses as the command [ls]. *)
+Local Definition fenced_bash (command : string) :=
+  cat "```bash" (cat nl (cat command (cat nl "```"))).
 
+Example valid_soma_action : command_of (fenced_bash "ls") = Some "ls".
+Proof.
+  Computing, we conclude that Some "ls" = Some "ls".
+Qed.
+
+(** When a reply contains two fenced blocks, the parser rejects the whole reply. *)
 Example reject_multiple_actions :
-  command_of (cat "```bash" (cat nl (cat "ls" (cat nl (cat "```" (cat nl
-    (cat "```bash" (cat nl (cat "pwd" (cat nl "```")))))))))) = None.
-Proof. reflexivity. Qed.
+  command_of (cat (fenced_bash "ls") (cat nl (fenced_bash "pwd"))) = None.
+Proof.
+  Computing, we conclude that @None string = None.
+Qed.
 
+(** The submission command also needs a Bash fence. *)
 Example reject_unfenced_submit : command_of submit = None.
-Proof. reflexivity. Qed.
+Proof.
+  Computing, we conclude that @None string = None.
+Qed.
 
+(** When every reply is invalid, the run ends with the turn-limit message. *)
 Example invalid_replies_use_the_budget :
   drive (fun _ next => next (true, "invalid")) (fun _ _ => "unexpected shell")
     (fun _ message => message) 12 [] = "Model turn limit reached.".
-Proof. reflexivity. Qed.
+Proof.
+  Computing, we conclude that "Model turn limit reached." = "Model turn limit reached.".
+Qed.
 
+(** When the first query fails, the run returns the provider's message before calling the shell. *)
 Example provider_error_stops_before_shell :
   run_task (fun _ next => next (false, "offline")) (fun _ _ => "unexpected shell")
     (fun _ message => message) "task" = "offline".
-Proof. reflexivity. Qed.
+Proof.
+  Computing, we conclude that "offline" = "offline".
+Qed.
