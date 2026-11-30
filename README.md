@@ -90,7 +90,27 @@ python3 benchmark_image.py --native --live 3
 python3 benchmark_image.py --live 3
 ```
 
-## Apple Container comparison without model inference
+## Kykeon unikernel vs Apple Container without model inference
+
+On an Apple M4 Pro, mini-soma-agent completed the scripted task in **505 ms**
+from a fresh Kykeon unikernel boot. mini-swe-agent took **1,238 ms** in a fresh
+Apple Container and **330 ms** when the container was already running.
+
+| Agent and launch path | Median task time | Range |
+|---|---:|---:|
+| mini-soma-agent, fresh Solo5/HVF unikernel | 505 ms | 493–541 ms |
+| mini-swe-agent, fresh Apple Container (`container run --rm`) | 1,238 ms | 1,219–1,289 ms |
+| mini-swe-agent, running Apple Container (`container exec`) | 330 ms | 297–379 ms |
+
+Each row covers 10 timed runs after one warm-up, with 4 GiB of guest memory.
+Timing starts before the host launch command and ends when it exits. The
+unikernel used a prepared root disk and IPv4-only networking. The container
+used a cached image with mini-swe-agent 2.4.6 at `04d809c`. A local HTTP
+fixture supplied four fixed replies. Each agent recovered from a malformed
+reply, wrote a greeting file, read it back, and submitted. The harness checked
+the file and submission on every run.
+
+## Both agents in Apple Container without model inference
 
 On an Apple M4 Pro, mini-soma-agent completed a scripted task in **135 ms** in
 a running Apple Container. mini-swe-agent took **222 ms**. Both used the same
