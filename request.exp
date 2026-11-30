@@ -1,0 +1,34 @@
+(** A line feed in a message is encoded as a JSON control escape. *)
+Example escape_line_feed : quote_byte (Ascii.ascii_of_nat 10) = "\u000a".
+Proof.
+  Computing, we conclude that "\u000a" = "\u000a".
+Qed.
+
+(** An ordinary space lies just above the range of JSON control bytes. *)
+Example keep_space : quote_byte (Ascii.ascii_of_nat 32) = " ".
+Proof.
+  Computing, we conclude that " " = " ".
+Qed.
+
+(** The broker receives the first message as its system prompt and the remaining history in order. *)
+Theorem broker_separates_system_prompt : forall model prompt rest,
+  payload model true (("system", prompt) :: rest) =
+    obj [("model", quoted model); ("max_tokens", "2048");
+         ("system", quoted prompt); ("messages", messages rest)].
+Proof.
+  Take model : string.
+  Take prompt : string.
+  Take rest : conversation.
+  The rest follows.
+Qed.
+
+(** Direct requests keep the complete conversation and disable provider thinking. *)
+Theorem direct_request_keeps_history : forall model history,
+  payload model false history =
+    obj [("model", quoted model); ("max_tokens", "2048"); ("messages", messages history);
+         ("thinking", obj [("type", quoted "disabled")])].
+Proof.
+  Take model : string.
+  Take history : conversation.
+  The rest follows.
+Qed.

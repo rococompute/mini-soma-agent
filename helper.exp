@@ -1,0 +1,8 @@
+(** The worker writes the entire reply to a staging file before renaming that file into the outbox. *)
+Theorem stage_reply_before_publication : forall reply,
+  publish reply = sequence (write_file (cat outbox ".new") reply)
+                    (fun _ => rename_file (cat outbox ".new") outbox).
+Proof.
+  Take reply : string.
+  The rest follows.
+Qed.

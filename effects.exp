@@ -1,0 +1,25 @@
+(** Credentials may combine letters, digits, hyphens, dots, and underscores. *)
+Example accepted_credential : usable_key "Az09-._" = true.
+Proof.
+  Computing, we conclude that true = true.
+Qed.
+
+(** An empty credential is rejected. *)
+Example empty_credential : usable_key "" = false.
+Proof.
+  Computing, we conclude that false = false.
+Qed.
+
+(** A line break within a credential is rejected before the header is constructed. *)
+Example multiline_credential : usable_key (cat "abc" (cat nl "def")) = false.
+Proof.
+  Computing, we conclude that false = false.
+Qed.
+
+(** Every normal shell exit contributes its numeric status to the observation. *)
+Theorem shell_exit_includes_code : forall code,
+  status_text (Exited code) = cat "exit " (system.string_of_int code).
+Proof.
+  Take code : nat.
+  The rest follows.
+Qed.

@@ -1,0 +1,24 @@
+(** Lookup skips longer names, takes the first exact key, and preserves equals signs in its value. *)
+Example exact_environment_key :
+  lookup_env "MODEL" ["MODEL_PATH=/tmp"; "MODEL=a=b"; "MODEL=later"] = Some "a=b".
+Proof.
+  Computing, we conclude that Some "a=b" = Some "a=b".
+Qed.
+
+(** An explicitly empty value is present. *)
+Example empty_environment_value : lookup_env "MODEL" ["MODEL="] = Some "".
+Proof.
+  Computing, we conclude that Some "" = Some "".
+Qed.
+
+(** A bare name and a longer name supply no value for the requested key. *)
+Example missing_environment_key : lookup_env "MODEL" ["MODEL"; "MODEL_PATH=/tmp"] = None.
+Proof.
+  Computing, we conclude that @None string = None.
+Qed.
+
+(** With no polls left, the receive operation returns the timeout response immediately. *)
+Example exhausted_guest_poll : receive 0 = ready (false, "Guest operation timed out").
+Proof.
+  We conclude that receive 0 = ready (false, "Guest operation timed out").
+Qed.

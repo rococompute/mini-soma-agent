@@ -1,0 +1,15 @@
+(** A successful CLI run writes its message to standard output and exits with status zero. *)
+Theorem successful_cli_exit : forall message,
+  finish true message = sequence (system.print_endline message) (fun _ => system.exit 0).
+Proof.
+  Take message : string.
+  The rest follows.
+Qed.
+
+(** A failed CLI run writes its message to standard error and exits with status one. *)
+Theorem failed_cli_exit : forall message,
+  finish false message = sequence (system.prerr_endline message) (fun _ => system.exit 1).
+Proof.
+  Take message : string.
+  The rest follows.
+Qed.
