@@ -1,0 +1,11 @@
+From Stdlib Require Import Lists.List.
+Import ListNotations.
+Import agent.
+Import effects.
+Import platform.
+Import bindings.system.
+Require Soma.Host.
+Definition finish (ok : bool) (text : string) : unit :=
+  sequence (if ok then system.print_endline text else system.prerr_endline text)
+    (fun _ => system.exit (if ok then 0 else 1)).
+Definition main := launch (run_task (fun h k => k (query h)) (fun c k => k (shell c)) finish) finish (Host.argv tt).

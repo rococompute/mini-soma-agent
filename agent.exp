@@ -1,0 +1,21 @@
+Example valid_soma_action :
+  command_of (cat "```bash" (cat nl (cat "ls" (cat nl "```")))) = Some "ls".
+Proof. reflexivity. Qed.
+
+Example reject_multiple_actions :
+  command_of (cat "```bash" (cat nl (cat "ls" (cat nl (cat "```" (cat nl
+    (cat "```bash" (cat nl (cat "pwd" (cat nl "```")))))))))) = None.
+Proof. reflexivity. Qed.
+
+Example reject_unfenced_submit : command_of submit = None.
+Proof. reflexivity. Qed.
+
+Example invalid_replies_use_the_budget :
+  drive (fun _ next => next (true, "invalid")) (fun _ _ => "unexpected shell")
+    (fun _ message => message) 12 [] = "Model turn limit reached.".
+Proof. reflexivity. Qed.
+
+Example provider_error_stops_before_shell :
+  run_task (fun _ next => next (false, "offline")) (fun _ _ => "unexpected shell")
+    (fun _ message => message) "task" = "offline".
+Proof. reflexivity. Qed.

@@ -1,0 +1,6 @@
+Import bindings.system.
+OCaml Library "batteries.unthreaded".
+t : Type -> Type -> Type.
+catch : forall {A B}, (A -> B) -> A -> t B system.Printexc.t.
+fold : forall {A B C}, forall (ok : A -> C) (error : B -> C), t A B -> C.
+OCaml Bind Module "BatResult".

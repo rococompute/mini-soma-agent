@@ -1,0 +1,43 @@
+Module Sys.
+  getenv_opt : string -> option string.
+  getcwd : unit -> string.
+  remove : string -> unit.
+  sigkill : int.
+End Sys.
+Module Filename.
+  temp_file : string -> string -> string.
+End Filename.
+Module In_channel.
+  t : Type.
+  with_open_bin : forall {A}, string -> (t -> A) -> A.
+  length : t -> word64.
+  input_all : t -> string.
+End In_channel.
+Module Out_channel.
+  t : Type.
+  with_open_bin : forall {A}, string -> (t -> A) -> A.
+  output_string : t -> string -> unit.
+End Out_channel.
+Module Array.
+  t : Type -> Type.
+  of_list : forall {A}, list A -> t A.
+  to_list : forall {A}, t A -> list A.
+End Array.
+Module Fun.
+  protect : forall {A}, forall (finally : unit -> unit), (unit -> A) -> A.
+End Fun.
+
+Module Int64.
+  to_int : word64 -> nat.
+End Int64.
+Module Printexc.
+  t : Type.
+  to_string : t -> string.
+End Printexc.
+prerr_endline : string -> unit.
+print_endline : string -> unit.
+string_of_int : nat -> string.
+string_of_float : float -> string.
+exit : forall {A}, nat -> A.
+failwith : forall {A}, string -> A.
+OCaml Bind Module "Stdlib".

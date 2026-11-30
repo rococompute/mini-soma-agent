@@ -1,0 +1,50 @@
+"""Offline end-to-end CLI regression with a deterministic curl double."""
+from pathlib import Path
+import json
+import os
+import subprocess
+import tempfile
+
+project = Path(__file__).resolve().parents[1]
+def run():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        curl = root / "curl"
+        curl.write_text("""#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+args = sys.argv
+assert sys.stdin.read() == 'header = "Authorization: Bearer test-key"\\n'
+assert 'DEEPSEEK_API_KEY' not in os.environ
+payload = json.loads(Path(args[args.index('--data-binary')+1][1:]).read_text())
+assert payload['model'] == 'test-model'
+messages = payload['messages']
+turn = len([m for m in messages if m['role']=='assistant'])
+if turn == 0:
+    assert messages[-1]['content'] == 'fix "greeting"'
+    reply = 'missing action'
+elif turn == 1:
+    assert messages[-1]['content'].startswith('Invalid action')
+    reply = '```bash\\ntest -z "$DEEPSEEK_API_KEY" && echo hello > greeting && echo checked >&2; exit 7\\n```'
+elif turn == 2:
+    assert messages[-1]['content'] == 'exit 7\\nchecked\\n', messages[-1]
+    reply = '```bash\\ncat greeting\\n```'
+elif turn == 3:
+    assert messages[-1]['content'] == 'exit 0\\nhello\\n'
+    reply = '```bash\\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\\n```'
+else:
+    raise RuntimeError('extra request')
+Path(args[args.index('-o')+1]).write_text(json.dumps({'choices':[{'message':{'content':reply}}]}))
+print('200',end='')
+""")
+        curl.chmod(0o755)
+        env = dict(os.environ, PATH=str(root) + ":" + os.environ["PATH"],
+                   DEEPSEEK_API_KEY="test-key", DEEPSEEK_MODEL="test-model")
+        env.pop("KYKEON_DEEPSEEK_BROKER", None)
+        proc = subprocess.run([project / 'main.exe', 'fix "greeting"'], cwd=root, env=env,
+                              capture_output=True, text=True, timeout=20)
+        assert (proc.returncode, proc.stdout) == (0, "Submitted.\n"), (proc.stdout, proc.stderr)
+        assert (root/'greeting').read_text() == "hello\n"
+
+if __name__ == "__main__":
+    run()

@@ -1,0 +1,89 @@
+"""Boot the HVT and exercise the real broker protocol and Bash without a model key."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import threading
+
+project = Path(__file__).resolve().parents[1]
+gateway = os.environ.get("MINI_SOMA_GATEWAY", "192.168.105.1")
+tools = Path(os.environ.get("SOLO5_BIN", Path.home() / ".opam/kykeon/bin"))
+turns = []
+errors = []
+
+class Broker(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        try:
+            assert self.path == "/deepseek/v1/messages"
+            assert self.headers["Authorization"] == "Bearer test-cap"
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            assert data["system"] and data["model"] == "deepseek-flash"
+            history = data["messages"]
+            if len(turns) == 0:
+                assert history == [{"role": "user", "content": "repair greeting"}]
+                answer = "missing action"
+            elif len(turns) == 1:
+                assert history[-1]["content"].startswith("Invalid action.")
+                answer = "```bash\nprintf 'hello-soma\\n' > greeting; echo checked >&2; exit 7\n```"
+            elif len(turns) == 2:
+                assert history[-1]["content"] == "exit 7\nchecked\n", history[-1]
+                answer = "```bash\ncat greeting\n```"
+            else:
+                assert len(turns) == 3 and history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
+                answer = "```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n```"
+            turns.append(answer)
+            body = json.dumps({"content": [{"type": "text", "text": answer}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception as e:
+            errors.append(repr(e))
+            self.send_error(500)
+
+def boot(disk, port, cmd, expected=0):
+    argv = [tools / "solo5-vmnet", "--no-dns", f"--allow={gateway}/32:{port}", "--",
+            tools / "solo5-hvt", "--mem=4096", f"--block:rootfs={disk}", "--",
+            project / "_build/mini-soma-agent.hvt", "--console=raw", "--stdin-null",
+            "--ipv4-only=true", "--timeout=60", "--cwd=/home/agent",
+            f"--allow={gateway}:{port}", f"--env=KYKEON_DEEPSEEK_BROKER=http://{gateway}:{port}",
+            "--dump=/home/agent/greeting", "--cmd=" + cmd.replace(" ", "\\ ")]
+    result = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, timeout=80)
+    if result.returncode != expected or f"agent exited with status {expected} " not in result.stdout:
+        raise AssertionError(result.stdout + str(errors))
+    return result.stdout
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp, HTTPServer((gateway, 0), Broker) as broker:
+        disk = Path(tmp) / "root.tar"
+        shutil.copyfile(project / "_build/rootfs.tar", disk)
+        with tarfile.open(disk, "a") as archive:
+            contents = b"test-cap"
+            info = tarfile.TarInfo("./etc/mini-soma.cap")
+            info.size = len(contents)
+            archive.addfile(info, io.BytesIO(contents))
+        threading.Thread(target=broker.serve_forever, daemon=True).start()
+        try:
+            port = broker.server_port
+            version = boot(disk, port, "mini-soma-agent --version")
+            assert "mini-soma-agent 0.1.0" in version and "0 system calls" in version
+            failure = boot(project / "_build/rootfs.tar", port, "mini-soma-agent test", 1)
+            assert "mini-soma.cap" in failure and not turns
+            log = boot(disk, port, "mini-soma-agent 'repair greeting'")
+            assert "Submitted." in log and "greeting (11 bytes) -----\nhello-soma\n" in log, log
+            assert len(turns) == 4 and not errors, errors
+        finally:
+            broker.shutdown()
+    print("HVT boot, four broker turns, real Bash edit, exit status and persistent workspace passed")
+
+if __name__ == "__main__":
+    main()

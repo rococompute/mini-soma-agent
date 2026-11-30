@@ -1,0 +1,5 @@
+(** There is one worker and at most one outstanding operation per boot. The
+    producer publishes the entire message at once. Empty means no message. *)
+Definition inbox := "/tmp/.mini-soma-request".
+Definition outbox := "/tmp/.mini-soma-result".
+Definition stop_worker := "X".

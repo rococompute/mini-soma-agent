@@ -1,0 +1,24 @@
+(** The Linux worker implements one primitive at a time. It never chooses a turn. *)
+Import effects.
+Import platform.
+Import bindings.system.
+Import agent.
+Import mailbox.
+From Corelib Require Import Extraction.
+Parameter rename_file : string -> string -> unit.
+Extract Constant rename_file => "Stdlib.Sys.rename".
+
+Definition publish (text : string) :=
+  let staging := cat outbox ".new" in
+  sequence (write_file staging text) (fun _ => rename_file staging outbox).
+Definition service (state : unit) :=
+  let raw := read_file inbox in
+  if same raw "" then sleep 0.005%float
+  else if same raw stop_worker then system.exit 0
+  else sequence (write_file inbox "") (fun _ =>
+    let body := slice 1 (size raw) raw in
+    let '(ok, result) := if same (slice 0 1 raw) "Q" then
+      query_body (system.Sys.getenv_opt "KYKEON_DEEPSEEK_BROKER") body
+      else (true, shell body) in
+    publish (cat (if ok then "1" else "0") result)).
+Definition main := Host.forever service tt.

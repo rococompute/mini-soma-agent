@@ -1,0 +1,92 @@
+Import request.
+Import bindings.textlib.
+From Stdlib Require Import Lists.List.
+Import ListNotations.
+Import agent.
+Import platform.
+Import bindings.system.
+Import bindings.json.
+From Corelib Require Import PrimInt63 PrimFloat.
+Require Soma.Host.
+
+Definition shell_path := "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin".
+Definition clean_env (_ : unit) := ["PATH=" ++ shell_path; "HOME=" ++ system.Sys.getcwd tt; "LANG=C"]%str.
+Definition stop_group pid :=
+  recover (fun _ => kill (PrimInt63.sub (pid_int 0) (pid_int pid)) system.Sys.sigkill)
+          (fun _ => tt).
+Definition status_text result :=
+  match result with Exited n => "exit " ++ system.string_of_int n | _ => "terminated by signal" end%str.
+
+Fixpoint monitor (polls pid : nat) (output : string) (deadline : PrimFloat.float) : string :=
+  match waitpid [NoHang] pid with
+  | (O, _) =>
+    let expired := PrimFloat.leb deadline (now tt) || Nat.ltb 1048576 (file_size output) in
+    let stop := fun (_ : unit) => sequence (stop_group pid) (fun _ =>
+      sequence (kill_child pid) (fun _ => sequence (waitpid [] pid) (fun _ => "time/output limit"))) in
+    if expired then stop tt else match polls with
+    | O => stop tt
+    | S rest => sequence (sleep 0.005%float) (fun _ => monitor rest pid output deadline)
+    end
+  | (_, result) => sequence (stop_group pid) (fun _ => status_text result)
+  end.
+
+Definition shell command := timed "shell" (fun _ => recover (fun _ => temporary (fun output =>
+  match fork tt with
+  | O => recover (fun _ => sequence (setsid tt) (fun _ =>
+    execve "/bin/bash" (system.Array.of_list ["bash"; "--noprofile"; "--norc"; "-c";
+      "exec </dev/null >""$1"" 2>&1; exec /bin/bash --noprofile --norc -c ""$2""";
+      "mini-soma"; output; command]) (system.Array.of_list (clean_env tt)))) (fun _ => child_exit 127)
+  | S n => let status := monitor 6100 (S n) output (PrimFloat.add (now tt) 30.0%float) in
+    cat status (cat nl (read_prefix output 8192))
+  end)) (fun error => cat "shell error: " (system.Printexc.to_string error))).
+
+Definition field := json.Basic.Util.member.
+Definition text_field key node := json.Basic.Util.to_string (field key node).
+Definition response_text (broker : bool) raw :=
+  let data := json.Basic.from_string raw in
+  if broker then textlib.concat "" (List.map (fun block =>
+    if same (text_field "type" block) "text" then text_field "text" block else "")
+    (json.Basic.Util.to_list (field "content" data)))
+  else text_field "content" (field "message" (json.Basic.Util.index 0 (field "choices" data))).
+Definition credential_char (c : Ascii.ascii) :=
+  let n := Ascii.nat_of_ascii c in
+  let between := fun lo hi => Nat.leb lo n && Nat.leb n hi in
+  between 48 57 || between 65 90 || between 97 122 || Nat.eqb n 45 || Nat.eqb n 46 || Nat.eqb n 95.
+Definition usable_key key := negb (same key "") && List.forallb credential_char
+  (Stdlib.Strings.String.list_ascii_of_string key).
+Definition model (_ : unit) := match system.Sys.getenv_opt "DEEPSEEK_MODEL" with
+  | Some value => value | None => "deepseek-flash" end.
+Definition post (url key body : string) (broker : bool) :=
+  temporary (fun request => temporary (fun response => temporary (fun config =>
+  sequence (write_file request body) (fun _ =>
+  sequence (write_file config (cat "header = ""Authorization: Bearer " (cat key (cat """" nl)))) (fun _ =>
+    let env := List.filter (fun line => negb (Stdlib.Strings.String.prefix "DEEPSEEK_API_KEY=" line))
+      (system.Array.to_list (getenv_all tt)) in
+    match Host.spawn "curl" config "" env ["-q";"-sS";"--max-time";"90";"-K";"-";
+      "-H";"Content-Type: application/json";"-H";"anthropic-version: 2023-06-01";
+      "--data-binary";cat "@" request;"-o";response;"-w";"%{http_code}";url] with
+    | (true, (_, [pid; pipe])) =>
+      system.Fun.protect (fun _ => sequence (Host.sock_close pipe) (fun _ => tt)) (fun _ =>
+      match Host.wait_pid pid with
+      | (true, (_, ["exit"; "0"])) =>
+        match Host.sock_read pipe with
+        | (_, (_, ["bytes"; code])) => if same code "200" then (true,response_text broker (read_file response))
+            else (false,cat "DeepSeek HTTP " (cat code (cat ": " (read_prefix response 500))))
+        | _ => (false,"Missing HTTP status")
+        end
+      | (_, (_, detail)) => (false, cat "curl: " (textlib.concat " " detail))
+      end)
+    | (_, (_, detail)) => (false,cat "curl: " (textlib.concat " " detail))
+    end))))).
+Definition query_body broker body := timed "model" (fun _ => recover (fun _ =>
+  let '(url,key) := match broker with
+    | Some endpoint => (cat endpoint "/deepseek/v1/messages",textlib.trim (read_prefix "/etc/mini-soma.cap" 256))
+    | None => ("https://api.deepseek.com/chat/completions",
+      match system.Sys.getenv_opt "DEEPSEEK_API_KEY" with Some value => value | None => "" end)
+    end in
+  if same key "" then (false,"Missing DEEPSEEK_API_KEY")
+  else if usable_key key then post url key body (match broker with Some _ => true | None => false end)
+  else (false,"Invalid DEEPSEEK_API_KEY")) (fun error => (false,system.Printexc.to_string error))).
+Definition query history :=
+  let broker := system.Sys.getenv_opt "KYKEON_DEEPSEEK_BROKER" in
+  query_body broker (payload (model tt) (match broker with Some _ => true | None => false end) history).

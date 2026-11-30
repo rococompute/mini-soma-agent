@@ -1,0 +1,81 @@
+# mini-soma-agent
+
+A shell-only coding agent written in Soma. The native CLI and the Solo5/HVT image use the same turn loop in [agent.soma](agent.soma). It asks DeepSeek for a single fenced Bash action, runs each action in a fresh shell in the same workspace, returns status and output to the conversation, and stops on the submission command or after twelve requests. The reference workflow is [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent/tree/04d809c).
+
+[image.soma](image.soma) is compiled into the ARM64 HVT and called directly by Kykeon's boot sequence. It holds the conversation, chooses when to query or execute, and handles submission. Kykeon provides the guest OS facilities. The disk contains Bash, curl, their dependencies, and a small [Soma I/O worker](helper.soma). The worker performs one operation at a time through a pair of guest files. The [provider and shell operations](effects.soma) are shared with the native CLI. The application uses typed library bindings and compiler-generated OCaml.
+
+## Build and boot
+
+On Apple Silicon use the sibling Soma compiler, the prepared sibling Kykeon unikernel source and its `kykeon` Solo5 opam switch, and Apple Container for the Linux tools. The native opam switch needs Dune, Yojson and Batteries. The image build uses Kykeon's generated runtime sources, vendored Mirage dependencies, and boot manifest. Set `SOMA`, `SOMA_OCAML_SWITCH`, `KYKEON`, or `KYKEON_SWITCH` to select other installations.
+
+```sh
+container system start
+./build
+python3 tests/native.py
+python3 tests/image.py
+```
+
+`./build native` builds just the CLI. `./build image` builds the HVT and its companion root disk. To boot the image and print its version from this directory:
+
+```sh
+solo5="$HOME/.opam/kykeon/bin"
+"$solo5/solo5-vmnet" --no-dns --allow=192.168.105.1/32:1 -- \
+  "$solo5/solo5-hvt" --mem=4096 --block:rootfs=_build/rootfs.tar -- \
+  _build/mini-soma-agent.hvt '--cmd=mini-soma-agent\ --version' \
+  --ipv4-only=true --console=raw --stdin-null
+```
+
+[tests/image.py](tests/image.py) is a complete boot-and-task example. It adds a test capability to a temporary copy of the disk, starts a deterministic local broker, boots the HVT, checks the HTTP conversation, and inspects the edited file from the guest dump. It uses the vmnet gateway `192.168.105.1` by default, configurable with `MINI_SOMA_GATEWAY`. For DeepSeek use Kykeon's authenticated broker, put its scoped capability in the disk at `/etc/mini-soma.cap`, and pass its URL as `KYKEON_DEEPSEEK_BROKER` in the guest environment. Supply a task with the same command syntax as the test. The image uses the workspace selected by `--cwd`.
+
+## Native CLI
+
+```sh
+./build native
+agent="$PWD/main.exe"
+cd /path/to/disposable-checkout
+"$agent" 'Fix the failing test and run it.'
+```
+
+Set `DEEPSEEK_API_KEY` for native requests. `DEEPSEEK_MODEL` defaults to `deepseek-flash`. Bash inherits a minimal environment, executes with the invoking user's filesystem permissions, and uses the workspace as HOME. The runner enforces a 30-second shell deadline, monitors the output file size, and returns up to 8 KiB of output per action. A submission records the model's decision to finish.
+
+## Historical benchmarks
+
+These measurements are from the earlier native executable and Linux agent running on stock Kykeon. The dedicated HVT has a different boot and execution path.
+
+On an Apple M4 Pro running macOS 26.6.1, these measurements used prebuilt binaries and cached images. Kykeon used Solo5 HVF, a prepared 28 MiB rootfs and a fresh guest per observation. Apple Container used Debian trixie-slim. Both ran the same arm64 Linux executable with a 4 GiB memory setting. One warm-up per mode was excluded. Native startup is measured through process exit. Linux startup is measured through the first version line observed on the host.
+
+| Launch path | Runs | Median to version | Median through launcher exit |
+|---|---:|---:|---:|
+| Native macOS process | 30 | — | 2.42 ms |
+| Exec in a running Apple Container | 7 | 128 ms | 130 ms |
+| Fresh Apple Container, including removal | 7 | 753 ms | 790 ms |
+| Fresh Kykeon guest, prepared rootfs | 7 | 1.143 s | 1.169 s |
+
+From Kykeon's guest-exit log line to the tender exiting took a median **24 ms**. Broker startup, image preparation, compilation and pulls are outside these timings. Apple Container uses a lightweight VM on macOS. Its times include the client and runtime.
+
+| Live DeepSeek task | Verified | Median wall time | Range |
+|---|---:|---:|---:|
+| Native macOS, repair a Python clamp function | 5/5 | 3.83 s | 2.71–4.84 s |
+| Fresh Kykeon guest, repair a shell greeting | 3/3 | 11.81 s | 7.61–20.18 s |
+
+Native runs checked fixture integrity and evaluated hidden boundary cases in a fresh interpreter. Median cumulative model time was 3.73 s across a median of four calls. Each Kykeon run started from the original broken script, called DeepSeek through the existing Kykeon broker, and ran an independent shell check on the final file before VM shutdown. Only the scoped capability entered the guest. The fixtures and provider protocols differ, so use the version measurements for runtime comparisons. [Raw samples](benchmarks/m4-pro.json).
+
+### IPv4-only Kykeon rerun
+
+With `--ipv4-only`, seven fresh Kykeon guests printed the version in a median of **111 ms** (108–119 ms) and the launcher exited in **134 ms**. The median from guest exit to launcher exit was **23 ms**. A fresh Apple Container printed the version in **685 ms** and exited in **712 ms**. Exec in a running container took **127 ms** to output and **129 ms** through exit. Thirty native launches took a median of **2.43 ms** through exit.
+
+All three IPv4-only Kykeon guests passed the live shell repair in **8.08 s** median (4.62–8.10 s). All five native Python repairs passed in **3.50 s** median (3.04–3.69 s). The IPv4 flag applies to Kykeon. The rerun used the original fixtures, warm-up procedure and Linux executable. [IPv4-only rerun samples](benchmarks/m4-pro-ipv4-only.json).
+
+## Reproduce the historical benchmark paths
+
+```sh
+python3 benchmark.py                      # local startup only
+python3 benchmark.py --live 5             # includes paid model calls
+container system start
+SOMA=../soma/_build/install/default/bin/soma SOMA_OCAML_SWITCH=default scripts/build-guest
+python3 benchmark_container.py
+python3 benchmark_kykeon.py --live 3
+python3 benchmark_kykeon.py --ipv4-only --live 3
+```
+
+The guest build uses Apple Container to compile Soma's extracted OCaml project for Linux arm64. The Kykeon benchmark needs the sibling Kykeon checkout, its built agent image, Solo5's vmnet/HVT tools, and the vmnet gateway. The benchmark CLI accepts alternate paths and a gateway address. Each live invocation creates a private temporary rootfs, starts its own broker, checks the edited guest workspace and tears both down.

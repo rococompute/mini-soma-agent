@@ -1,0 +1,4 @@
+.soma-cache/
+_build/
+main.exe
+__pycache__/

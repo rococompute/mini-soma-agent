@@ -1,0 +1,4 @@
+OCaml Library "lwt".
+t : Type -> Type.
+bind : forall {A B}, t A -> (A -> t B) -> t B.
+OCaml Bind Module "Lwt".

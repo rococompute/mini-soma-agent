@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Link the checked Soma entry into an isolated Kykeon/Solo5 build tree."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+project = Path(__file__).resolve().parents[1]
+kykeon = Path(os.environ.get("KYKEON", project.parent / "kykeon")).resolve()
+compiler = os.environ.get("SOMA", str(project.parent / "soma/_build/install/default/bin/soma"))
+soma = Path(shutil.which(compiler) or compiler).absolute()
+stage = project / "_build" / "image"
+tree = stage / "unikernel"
+sources = stage / "soma"
+stage.mkdir(parents=True, exist_ok=True)
+sources.mkdir(exist_ok=True)
+opam = ["opam", "exec", "--switch=" + os.environ.get("KYKEON_SWITCH", "kykeon"), "--"]
+
+def run(*args, cwd=project):
+    subprocess.run(args, cwd=cwd, check=True)
+
+# Use Kykeon's generated platform, device drivers, manifest and cross toolchain.
+# Keep the sibling checkout untouched, including its ordinary agent image.
+run("rsync", "-a", "--exclude=/_build", "--exclude=/dist", "--exclude=/.extract",
+    "--exclude=/.receipts", str(kykeon / "unikernel") + "/", str(tree) + "/")
+for name in ["boot_outer_execution.soma", "boot_outer_execution.exp", "boot_outer_execution_native.definition"]:
+    shutil.copy2(kykeon / "soma" / name, sources / name)
+adapter = sources / "boot_outer_execution_native.definition"
+original = '''forall (argv env : env) (cwd : string) (tty : tty) (stdin_null : bool), promise word :=
+  "Lx.Kernel.start_init".'''
+adapted = '''env -> env -> string -> tty -> bool -> promise word :=
+  "Mini_agent.Prog.start_agent".'''
+content = adapter.read_text()
+if content.count(original) != 1:
+    raise SystemExit("Kykeon's boot ABI changed. Check its start_init declaration.")
+adapter.write_text(content.replace(original, adapted))
+(stage / "boot.toml").write_text("""[build]
+source-only = true
+directory = "unikernel"
+targets = ["publish_boot"]
+[build.extract.boot_outer_execution]
+file = "boot_outer_execution.soma"
+source-root = "soma"
+verify = true
+options = ["-no-soma-prelude"]
+bindings = "Boot_outer_execution_bindings"
+[build.publish.publish_boot]
+extract = "boot_outer_execution"
+file = "boot_outer_execution.assembly"
+output = "boot_outer_execution.ml"
+""")
+run(*opam, soma, "project", "build", "--config", stage / "boot.toml", cwd=stage)
+library = tree / "mini_agent"
+extracted = stage / "agent-source"
+run(soma, "extract", "image.soma", "-o", extracted)
+library.mkdir(exist_ok=True)
+for pattern in ("*.ml", "*.mli"):
+    for generated in extracted.glob(pattern):
+        shutil.copy2(generated, library / generated.name)
+# Build the extracted entry as a library so the tender enters it directly.
+
+(library / "dune").write_text("""(library
+ (name mini_agent)
+ (enabled_if (= %{context_name} "solo5"))
+ (modules (:standard \\ Soma_main))
+ (libraries lx lwt duration mirage-sleep)
+ (flags (:standard -w -a)))
+""")
+dune = tree / "dune.build"
+text = dune.read_text()
+if text.count("tcpip.udp lx)") != 1:
+    raise SystemExit("Kykeon's link dependencies changed")
+dune.write_text(text.replace("tcpip.udp lx)", "tcpip.udp lx mini_agent)"))
+run(*opam, "dune", "build", "--root", ".", "--profile", "release", "_build/solo5/agent.hvt", cwd=tree)
+out = project / "_build"
+image = out / "mini-soma-agent.hvt"
+shutil.copy2(tree / "_build/solo5/agent.hvt", image.with_suffix(".tmp"))
+image.with_suffix(".tmp").replace(image)
+overlay = out / "linux-root"
+if not (overlay / "usr/bin/mini-soma-effect").is_file():
+    raise SystemExit("Build the guest tools with scripts/build-guest first")
+disk = stage / "root"
+disk.mkdir(exist_ok=True)
+run("rsync", "-a", "--delete", "--exclude=/usr/bin/mini-soma-agent", str(overlay) + "/", str(disk) + "/")
+run(kykeon / "scripts/mkrootfs.sh", out / "rootfs.tar", str(disk) + "=/")

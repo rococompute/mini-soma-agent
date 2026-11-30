@@ -1,0 +1,61 @@
+Import bindings.textlib.
+From Stdlib Require Import Lists.List.
+Import ListNotations.
+(** Only named library symbols and their data constructors cross this boundary. *)
+From Corelib Require Import Extraction PrimFloat PrimInt63.
+From Soma Require Import OCaml.
+Import bindings.system.
+Import bindings.errors.
+Require Soma.Host.
+
+Parameter sequence : forall {A B : Type}, A -> (A -> B) -> B.
+Extract Constant sequence => "Stdlib.( |> )".
+Parameter read_exact : system.In_channel.t -> nat -> string.
+Extract Constant read_exact => "Stdlib.really_input_string".
+Parameter getenv_all : unit -> system.Array.t string.
+Extract Constant getenv_all => "Unix.environment".
+Parameter fork : unit -> nat.
+Extract Constant fork => "Unix.fork".
+Parameter setsid : unit -> nat.
+Extract Constant setsid => "Unix.setsid".
+Parameter execve : forall {A : Type}, string -> system.Array.t string -> system.Array.t string -> A.
+Extract Constant execve => "Unix.execve".
+Parameter kill : int -> int -> unit.
+Extract Constant kill => "Unix.kill".
+Parameter child_exit : forall {A : Type}, nat -> A.
+Extract Constant child_exit => "Unix._exit".
+Parameter now : unit -> float.
+Extract Constant now => "Unix.gettimeofday".
+Parameter sleep : float -> unit.
+Extract Constant sleep => "Unix.sleepf".
+Inductive status := Exited (n : nat) | Signaled (signal : int) | Stopped (signal : int).
+Extract Inductive status => "Unix.process_status" ["Unix.WEXITED" "Unix.WSIGNALED" "Unix.WSTOPPED"].
+Inductive wait_flag := NoHang | Untraced.
+Extract Inductive wait_flag => "Unix.wait_flag" ["Unix.WNOHANG" "Unix.WUNTRACED"].
+Parameter waitpid : list wait_flag -> nat -> nat * status.
+Extract Constant waitpid => "Unix.waitpid".
+
+Definition recover {A : Type} (body : unit -> A) (failed : system.Printexc.t -> A) :=
+  errors.fold (fun x => x) failed (errors.catch body tt).
+Definition temporary {A : Type} (body : string -> A) :=
+  let path := system.Filename.temp_file "mini-soma-" ".tmp" in
+  system.Fun.protect (fun _ => system.Sys.remove path) (fun _ => body path).
+Definition write_file (path text : string) := system.Out_channel.with_open_bin path
+  (fun channel => system.Out_channel.output_string channel text).
+Definition read_file path := system.In_channel.with_open_bin path system.In_channel.input_all.
+Definition length_of channel := system.Int64.to_int (system.In_channel.length channel).
+Definition file_size path := system.In_channel.with_open_bin path length_of.
+Definition read_prefix (path : string) (limit : nat) :=
+  system.In_channel.with_open_bin path (fun channel =>
+    let length := length_of channel in
+    let text := read_exact channel (Nat.min limit length) in
+    if Nat.ltb limit length then Stdlib.Strings.String.append text
+      (Stdlib.Strings.String.String (Ascii.ascii_of_nat 10) "[output truncated]") else text).
+Definition timed {A : Type} (label : string) (body : unit -> A) :=
+  sequence (now tt) (fun start => system.Fun.protect (fun _ =>
+    system.prerr_endline (textlib.concat "" [label; " "; system.string_of_float
+      (PrimFloat.sub (now tt) start); "s"])) body).
+Parameter pid_int : nat -> int.
+Extract Constant pid_int => "Stdlib.Fun.id".
+Definition kill_child pid :=
+  recover (fun _ => kill (pid_int pid) system.Sys.sigkill) (fun _ => tt).

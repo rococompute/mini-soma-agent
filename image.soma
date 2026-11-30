@@ -1,0 +1,66 @@
+(** The Solo5 boot entry. Kykeon has mounted the disk and initialized its guest
+    ABI before calling start_agent. Every turn and continuation lives here. *)
+From Stdlib Require Import Lists.List.
+Import ListNotations.
+Import agent.
+Import request.
+Import bindings.asyncio.
+Import bindings.guest.
+From Corelib Require Import Extraction.
+From Soma Require Import OCaml.
+Parameter sequence : forall {A B : Type}, A -> (A -> B) -> B.
+Extract Constant sequence => "Stdlib.( |> )".
+
+Parameter ready : forall {A : Type}, A -> asyncio.t A.
+Extract Constant ready => "Lwt.return".
+
+Definition lookup_env key (env : list string) :=
+  let prefix := cat key "=" in
+  match List.find (Stdlib.Strings.String.prefix prefix) env with
+  | Some line => Some (slice (size prefix) (size line) line)
+  | None => None end.
+
+Import mailbox.
+Parameter nap_ns : word64 -> asyncio.t unit.
+Extract Constant nap_ns => "Mirage_sleep.ns".
+Parameter milliseconds : nat -> word64.
+Extract Constant milliseconds => "Duration.of_ms".
+Parameter choose : forall {A : Type}, list (asyncio.t A) -> asyncio.t A.
+Extract Constant choose => "Lwt.choose".
+
+Fixpoint receive (polls : nat) : asyncio.t (bool * string) :=
+  match polls with
+  | O => ready (false,"Guest operation timed out")
+  | S remaining =>
+    match guest.Vfs.lookup "/" outbox with
+    | None => ready (false,"Missing guest mailbox")
+    | Some node => asyncio.bind (guest.Vfs.read_string node) (fun raw =>
+      if same raw "" then asyncio.bind (nap_ns (milliseconds 5))
+        (fun _ => receive remaining)
+      else ready (same (slice 0 1 raw) "1", slice 1 (size raw) raw))
+    end
+  end.
+Definition operation mode body (worker : asyncio.t nat) :=
+  sequence (guest.Vfs.write_file outbox "") (fun _ =>
+  sequence (guest.Vfs.write_file inbox (cat mode body)) (fun _ =>
+  choose [receive 24000; asyncio.bind worker (fun _ => ready (false,"Guest worker exited"))])).
+
+Definition start_agent (argv env : list string) (cwd : string) (tty : guest.Tty.t) (_ : bool) :=
+  let args := match argv with
+    | "mini-soma-agent" :: args | "/usr/bin/mini-soma-agent" :: args => args
+    | args => args end in
+  let report (ok : bool) message := sequence (guest.Guest.console_write (cat message nl))
+    (fun _ => ready (if ok then 0 else 256)) in
+  let run := fun task =>
+    let broker := match lookup_env "KYKEON_DEEPSEEK_BROKER" env with Some _ => true | None => false end in
+    let model := match lookup_env "DEEPSEEK_MODEL" env with Some s => s | None => "deepseek-flash" end in
+    sequence (guest.Vfs.write_file inbox "") (fun _ =>
+    let worker := guest.Kernel.start_init ["/usr/bin/mini-soma-effect"] env cwd tty true in
+    let finish (ok : bool) message := sequence (guest.Vfs.write_file inbox stop_worker) (fun _ =>
+      asyncio.bind worker (fun code => report (ok && Nat.eqb code 0) message)) in
+    run_task (fun h next => asyncio.bind (operation "Q" (payload model broker h) worker) next)
+      (fun cmd next => asyncio.bind (operation "S" cmd worker) (fun result =>
+        if fst result then next (snd result) else finish false (snd result))) finish task) in
+  launch run report args.
+
+Definition main := start_agent.

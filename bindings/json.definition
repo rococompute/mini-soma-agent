@@ -1,0 +1,12 @@
+OCaml Library "yojson".
+Module Basic.
+  t : Type.
+  from_string : string -> t.
+  Module Util.
+    member : string -> t -> t.
+    to_string : t -> string.
+    to_list : t -> list t.
+    index : nat -> t -> t.
+  End Util.
+End Basic.
+OCaml Bind Module "Yojson".

@@ -1,0 +1,24 @@
+From Stdlib Require Import Lists.List.
+Import ListNotations.
+Import agent.
+Import bindings.textlib.
+
+Definition quote_byte (c : Ascii.ascii) :=
+  let n := Ascii.nat_of_ascii c in
+  let ch := fun x => Stdlib.Strings.String.String (Ascii.ascii_of_nat x) "" in
+  let hex := fun x => ch (if Nat.ltb x 10 then 48+x else 87+x) in
+  if Nat.eqb n 34 then cat (ch 92) (ch 34) else
+  if Nat.eqb n 92 then cat (ch 92) (ch 92) else
+  if Nat.ltb n 32 then cat "\u00" (cat (hex (Nat.div n 16)) (hex (Nat.modulo n 16)))
+  else Stdlib.Strings.String.String c "".
+Definition quoted (s : string) := cat """" (cat (textlib.concat ""
+  (List.map quote_byte (Stdlib.Strings.String.list_ascii_of_string s))) """").
+Definition obj (fields : list (string * string)) := cat "{" (cat (textlib.concat ","
+  (List.map (fun field => cat (quoted (fst field)) (cat ":" (snd field))) fields)) "}").
+Definition messages (history : conversation) := cat "[" (cat (textlib.concat ","
+  (List.map (fun message => obj [("role",quoted (fst message));("content",quoted (snd message))]) history)) "]").
+Definition payload (model : string) (broker : bool) (history : conversation) :=
+  let fields := [("model",quoted model);("max_tokens","2048")] in
+  obj (fields ++ (if broker then [("system",quoted (snd (List.hd ("","") history)));
+    ("messages",messages (List.tl history))] else [("messages",messages history);
+    ("thinking",obj [("type",quoted "disabled")])])).

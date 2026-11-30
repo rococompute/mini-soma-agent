@@ -1,0 +1,18 @@
+Import bindings.asyncio.
+Module Tty.
+  t : Type.
+End Tty.
+Module Vfs.
+  node : Type.
+  write_file : string -> string -> unit.
+  lookup : forall (cwd : string), string -> option node.
+  read_string : node -> asyncio.t string.
+End Vfs.
+Module Guest.
+  console_write : string -> unit.
+End Guest.
+Module Kernel.
+  start_init : forall (argv env : list string) (cwd : string) (tty : Tty.t)
+    (stdin_null : bool), asyncio.t nat.
+End Kernel.
+OCaml Bind Module "Lx".
