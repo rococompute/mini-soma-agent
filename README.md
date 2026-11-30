@@ -95,6 +95,9 @@ python3 benchmark_image.py --live 3
 On an Apple M4 Pro, mini-soma-agent completed the scripted task in **505 ms**
 from a fresh Kykeon unikernel boot. mini-swe-agent took **1,238 ms** in a fresh
 Apple Container and **330 ms** when the container was already running.
+These end-to-end times include the work of each agent as well as its runtime.
+For startup measurements using the same Linux executable in both environments,
+see the [historical benchmarks](#historical-benchmarks).
 
 | Agent and launch path | Median task time | Range |
 |---|---:|---:|
@@ -109,28 +112,6 @@ used a cached image with mini-swe-agent 2.4.6 at `04d809c`. A local HTTP
 fixture supplied four fixed replies. Each agent recovered from a malformed
 reply, wrote a greeting file, read it back, and submitted. The harness checked
 the file and submission on every run.
-
-## Both agents in Apple Container without model inference
-
-On an Apple M4 Pro, mini-soma-agent completed a scripted task in **135 ms** in
-a running Apple Container. mini-swe-agent took **222 ms**. Both used the same
-cached Linux arm64 image with 2 vCPUs and 4 GiB of memory. The table shows
-median wall time over 10 runs per case after one warm-up. The comparison used
-mini-swe-agent 2.4.6 at commit `04d809c`.
-
-| Measurement | mini-soma-agent | mini-swe-agent | Soma speedup |
-|---|---:|---:|---:|
-| `--help`, timed inside Linux | 2.1 ms | 114.9 ms | 54× |
-| `--help`, including host `container exec` | 97 ms | 222 ms | 2.28× |
-| Scripted task, running container | 135 ms | 222 ms | 1.64× |
-| Scripted task, fresh `container run --rm` | 984 ms | 1,319 ms | 1.34× |
-
-The `--help` runs made zero provider requests. Median peak resident memory
-during those runs was **10.5 MiB** for mini-soma-agent and **42.0 MiB** for
-mini-swe-agent. The scripted task used four fixed replies from a local HTTP
-server. Both agents recovered from a malformed reply, wrote a file, read it
-back, and submitted. The harness checked the file contents and submission on
-every run. [Raw timing and memory samples](benchmarks/m4-pro-container-comparison.json).
 
 ## Historical benchmarks
 
