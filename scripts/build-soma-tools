@@ -31,7 +31,7 @@ install=/src/_build/install/default
 mkdir -p "$prefix/bin" "$prefix/lib" "$dest/usr/bin"
 cp -L "$install/bin/soma" "$prefix/bin"
 for from in "$(ocamlc -where)" "$OCAMLPATH" "$install/lib"; do
-  (cd "$from" && find -L . -type f \
+  (cd "$from" && find . \( -type f -o -type l \) \
     \( -name META -o -name 'META.*' -o -name '*.cmxs' -o -name '*.vo' -o -name rocqworker \) \
     ! -path './soma-core/*' -exec cp -L --parents -t "$prefix/lib" {} +)
 done
