@@ -52,8 +52,11 @@ Definition drive {R : Type}
         else finish false reply)
     end.
 
+Definition run_with_prompt {R : Type} prompt query shell (finish : bool -> string -> R) task :=
+  drive query shell finish 12 [("system", prompt); ("user", task)].
+
 Definition run_task {R : Type} query shell (finish : bool -> string -> R) task :=
-  drive query shell finish 12 [("system", system_prompt); ("user", task)].
+  run_with_prompt system_prompt query shell finish task.
 
 Definition launch {R : Type} (run : string -> R) (finish : bool -> string -> R) (args : list string) :=
   match args with

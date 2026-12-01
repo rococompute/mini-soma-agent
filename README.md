@@ -28,6 +28,20 @@ solo5="$HOME/.opam/kykeon/bin"
 
 [tests/image.py](tests/image.py) is a complete boot-and-task example. It adds a test capability to a temporary copy of the disk, starts a deterministic local broker, boots the HVT, checks the HTTP conversation, and inspects the edited file from the guest dump. It uses the vmnet gateway `192.168.105.1` by default, configurable with `MINI_SOMA_GATEWAY`. For DeepSeek use Kykeon's authenticated broker, put its scoped capability in the disk at `/etc/mini-soma.cap`, and pass its URL as `KYKEON_DEEPSEEK_BROKER` in the guest environment. Supply a task with the same command syntax as the test. The image uses the workspace selected by `--cwd`.
 
+## Developing a Soma unikernel application
+
+Inside the guest, the agent can search a project with `find` and `rg`, edit it
+with `apply_patch`, and review the result with `diff -u`. Each Bash action
+sees the files left by the preceding one.
+
+Run `python3 tests/soma_app.py` after building the image to exercise the
+application workflow without a model account. A local fixture directs the
+agent to find and patch a `Require Import Sandbox` program, then review the
+diff. The test exports the edited file, checks its exact contents, builds it
+with the host Soma compiler and boots the resulting application under Solo5.
+It checks the application's console output and exit status. Use `SOMA` and
+`SOMA_MIRAGE_SWITCH` to select the host compiler and Mirage switch.
+
 ## Native CLI
 
 Sign in to Codex with your ChatGPT account on the host, then run:

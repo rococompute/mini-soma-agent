@@ -45,6 +45,9 @@ Definition operation mode body (worker : asyncio.t nat) :=
   sequence (guest.Vfs.write_file inbox (cat mode body)) (fun _ =>
   choose [receive 24000; asyncio.bind worker (fun _ => ready (false,"Guest worker exited"))])).
 
+Definition guest_prompt := cat system_prompt
+  " You are inside a Kykeon guest. Use find and rg to locate source, apply_patch to edit it, and diff -u to review changes. If the workspace has jj, use jj status and jj diff. For a Soma unikernel, inspect the .soma source and companion .exp proofs. Check which project tools are installed before using them and report any build you could not run.".
+
 Definition start_agent (argv env : list string) (cwd : string) (tty : guest.Tty.t) (_ : bool) :=
   let args := match argv with
     | "mini-soma-agent" :: args | "/usr/bin/mini-soma-agent" :: args => args
@@ -56,7 +59,7 @@ Definition start_agent (argv env : list string) (cwd : string) (tty : guest.Tty.
     let worker := guest.Kernel.start_init ["/usr/bin/mini-soma-effect"] env cwd tty true in
     let finish (ok : bool) message := sequence (guest.Vfs.write_file inbox stop_worker) (fun _ =>
       asyncio.bind worker (fun code => report (ok && Nat.eqb code 0) message)) in
-    run_task (fun h next => asyncio.bind (operation "Q" (query_payload (fun key => lookup_env key env) h) worker) next)
+    run_with_prompt guest_prompt (fun h next => asyncio.bind (operation "Q" (query_payload (fun key => lookup_env key env) h) worker) next)
       (fun cmd next => asyncio.bind (operation "S" cmd worker) (fun result =>
         if fst result then next (snd result) else finish false (snd result))) finish task) in
   launch run report args.

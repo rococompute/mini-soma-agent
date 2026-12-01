@@ -20,6 +20,21 @@ class Broker(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def reply(self, history):
+        if len(turns) == 0:
+            assert history == [{"role": "user", "content": "repair greeting"}]
+            answer = "missing action"
+        elif len(turns) == 1:
+            assert history[-1]["content"].startswith("Invalid action.")
+            answer = "```bash\nprintf 'hello-soma\\n' > greeting; echo checked >&2; exit 7\n```"
+        elif len(turns) == 2:
+            assert history[-1]["content"] == "exit 7\nchecked\n", history[-1]
+            answer = "```bash\ncat greeting\n```"
+        else:
+            assert len(turns) == 3 and history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
+            answer = "```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n```"
+        return answer
+
     def do_POST(self):
         try:
             chatgpt = self.path == "/chatgpt/codex/responses"
@@ -33,18 +48,7 @@ class Broker(BaseHTTPRequestHandler):
             else:
                 assert data["system"] and data["model"] == "deepseek-flash"
                 history = data["messages"]
-            if len(turns) == 0:
-                assert history == [{"role": "user", "content": "repair greeting"}]
-                answer = "missing action"
-            elif len(turns) == 1:
-                assert history[-1]["content"].startswith("Invalid action.")
-                answer = "```bash\nprintf 'hello-soma\\n' > greeting; echo checked >&2; exit 7\n```"
-            elif len(turns) == 2:
-                assert history[-1]["content"] == "exit 7\nchecked\n", history[-1]
-                answer = "```bash\ncat greeting\n```"
-            else:
-                assert len(turns) == 3 and history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
-                answer = "```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n```"
+            answer = self.reply(history)
             turns.append(answer)
             if chatgpt:
                 message = {"type": "message", "role": "assistant",
@@ -61,14 +65,14 @@ class Broker(BaseHTTPRequestHandler):
             errors.append(repr(e))
             self.send_error(500)
 
-def boot(disk, port, cmd, expected=0, broker_env="MINI_SOMA_BROKER", model="test-model"):
+def boot(disk, port, cmd, expected=0, broker_env="MINI_SOMA_BROKER", model="test-model", dump="/home/agent/greeting"):
     argv = [tools / "solo5-vmnet", "--no-dns", f"--allow={gateway}/32:{port}", "--",
             tools / "solo5-hvt", "--mem=4096", f"--block:rootfs={disk}", "--",
             project / "_build/mini-soma-agent.hvt", "--console=raw", "--stdin-null",
             "--ipv4-only=true", "--timeout=60", "--cwd=/home/agent",
             f"--allow={gateway}:{port}", f"--env={broker_env}=http://{gateway}:{port}",
             f"--env=MINI_SOMA_OPENAI_MODEL={model}",
-            "--dump=/home/agent/greeting", "--cmd=" + cmd.replace(" ", "\\ ")]
+            f"--dump={dump}", "--cmd=" + cmd.replace(" ", "\\ ")]
     result = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             text=True, timeout=80)
     if result.returncode != expected or f"agent exited with status {expected} " not in result.stdout:
