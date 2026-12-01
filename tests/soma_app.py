@@ -1,4 +1,5 @@
 """Use real Kykeon tools to edit a fixed Soma app, then compile and boot the verified edit."""
+import argparse
 import io
 import os
 from pathlib import Path
@@ -35,18 +36,29 @@ class AppBroker(Broker):
         elif len(turns) == 2:
             assert last.startswith("exit 0\n") and "main.soma" in last, last
             command = "diff -u main.orig main.soma"
+            if self.server.use_jj:
+                command = "jj status && jj diff --git main.soma"
         else:
-            assert len(turns) == 3 and last.startswith("exit 1\n") and '+main := print "guest edit verified".' in last, last
+            expected = "exit 0\n" if self.server.use_jj else "exit 1\n"
+            assert len(turns) == 3 and last.startswith(expected) and '+main := print "guest edit verified".' in last, last
             command = "echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
         return "```bash\n" + command + "\n```"
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jj", action="store_true", help="exercise Kykeon's pinned jj payload")
+    options = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp, HTTPServer((gateway, 0), AppBroker) as server:
+        server.use_jj = options.jj
         root = Path(tmp)
         disk = root / "root.tar"
         shutil.copyfile(project / "_build/rootfs.tar", disk)
         with tarfile.open(disk, "a") as archive:
+            if options.jj:
+                kykeon = Path(os.environ.get("KYKEON", project.parent / "kykeon"))
+                jj = subprocess.check_output(["python3", kykeon / "scripts/jj-payload.py", "check"], text=True).strip()
+                archive.add(jj, arcname="./usr/bin/jj")
             for path, data in [("./etc/mini-soma.cap", b"test-cap"), ("./home/agent/main.soma", original.encode())]:
                 info = tarfile.TarInfo(path)
                 info.size = len(data)
@@ -54,7 +66,8 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            log = boot(disk, server.server_port, "mini-soma-agent 'Update the greeting'", dump="/home/agent/main.soma")
+            log = boot(disk, server.server_port, "mini-soma-agent 'Update the greeting'", dump="/home/agent/main.soma",
+                       boot_args=["--jj-init=/home/agent"] if options.jj else ())
         finally:
             server.shutdown()
             thread.join()

@@ -42,6 +42,17 @@ with the host Soma compiler and boots the resulting application under Solo5.
 It checks the application's console output and exit status. Use `SOMA` and
 `SOMA_MIRAGE_SWITCH` to select the host compiler and Mirage switch.
 
+To give a market participant a versioned workspace, fetch Kykeon's pinned
+Linux arm64 Jujutsu payload once, then set `KYKEON_JJ=1` in the environment
+of the Kykeon launcher. Kykeon records the initial workspace as a commit so
+the agent can inspect its own changes with `jj status` and `jj diff`.
+Exercise that setup locally with the same application fixture:
+
+```sh
+python3 ../kykeon/scripts/jj-payload.py fetch
+python3 tests/soma_app.py --jj
+```
+
 ## Native CLI
 
 Sign in to Codex with your ChatGPT account on the host, then run:
