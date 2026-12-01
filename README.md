@@ -42,6 +42,29 @@ with the host Soma compiler and boots the resulting application under Solo5.
 It checks the application's console output and exit status. Use `SOMA` and
 `SOMA_MIRAGE_SWITCH` to select the host compiler and Mirage switch.
 
+To check an application and its companion proofs during a turn, build the
+optional Linux arm64 checker from the committed revision of the sibling Soma
+checkout (override the checkout with `SOMA_SOURCE`). From this directory:
+
+```sh
+scripts/build-soma-tools
+python3 tests/soma_app.py --checker
+```
+
+The guest runs `soma check main.soma`, sees the failing assertion in
+`main.exp`, patches the application, and checks the same proof again.
+The host handles final image linking and boot. To use the checker on a
+project, point the launcher at the directory that contains its sources:
+
+```sh
+MINI_SOMA_CHECK=1 ../kykeon/scripts/agent.sh mini-soma-agent \
+  --workspace-dir /path/to/app -- 'Run soma check main.soma and fix the failing proof.'
+```
+
+For disposable Agora/Pantheon turns, set `MINI_SOMA_CHECK=1` in the
+market worker's environment. Each mini-soma-agent guest then gets the
+checker alongside its assigned workspace.
+
 To give a market participant a versioned workspace, fetch Kykeon's pinned
 Linux arm64 Jujutsu payload once, then set `KYKEON_JJ=1` in the environment
 of the Kykeon launcher. Kykeon records the initial workspace as a commit so
@@ -50,7 +73,7 @@ Exercise that setup locally with the same application fixture:
 
 ```sh
 python3 ../kykeon/scripts/jj-payload.py fetch
-python3 tests/soma_app.py --jj
+python3 tests/soma_app.py --checker --jj
 ```
 
 ## Native CLI

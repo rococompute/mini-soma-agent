@@ -1,0 +1,54 @@
+#!/bin/sh
+# Build a Linux arm64 Soma checker for the mini agent's Kykeon guest.
+set -eu
+cd "$(dirname "$0")/.."
+src=${SOMA_SOURCE:-../soma}
+mkdir -p _build
+stage=$(mktemp -d "$PWD/_build/soma-check.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+revision=$(git -C "$src" rev-parse HEAD)
+git -C "$src" archive "$revision" > "$stage/source.tar"
+container run --rm -i --cpus 6 --memory 8G -v "$stage:/out" debian:trixie-slim sh -es <<'LINUX'
+set -eu
+export HOME=/root OPAMROOT=/opt/opam OPAMYES=1 OPAMROOTISOK=1 OPAMJOBS=6
+apt-get update -qq
+apt-get install -y opam ocaml ocaml-findlib libfindlib-ocaml-dev git gcc g++ make libc6-dev libgmp-dev pkg-config m4 ca-certificates rsync patch bzip2 unzip curl
+mkdir /src
+tar xf /out/source.tar -C /src
+cd /root
+opam init --bare --disable-sandboxing
+opam switch create soma ocaml-system
+eval "$(opam env --switch=soma)"
+cd /src
+opam install --deps-only ./soma-runtime.opam
+export OCAMLPATH="$(opam var lib)"
+make dunestrap
+dune build --profile release -j 6 soma-runtime.install soma-core.install
+
+dest=/tmp/overlay
+prefix=$dest/opt/soma
+install=/src/_build/install/default
+mkdir -p "$prefix/bin" "$prefix/lib" "$dest/usr/bin"
+cp -L "$install/bin/soma" "$prefix/bin"
+for from in "$(ocamlc -where)" "$OCAMLPATH" "$install/lib"; do
+  (cd "$from" && find -L . -type f \
+    \( -name META -o -name 'META.*' -o -name '*.cmxs' -o -name '*.vo' -o -name rocqworker \) \
+    ! -path './soma-core/*' -exec cp -L --parents -t "$prefix/lib" {} +)
+done
+printf '%s\n' 'path="/opt/soma/lib"' 'destdir="/opt/soma/lib"' > "$prefix/lib/findlib.conf"
+cat > "$dest/usr/bin/soma" <<'WRAPPER'
+#!/bin/bash
+export OCAMLFIND_CONF=/opt/soma/lib/findlib.conf OCAMLPATH=/opt/soma/lib
+export ROCQLIB=/opt/soma/lib/coq ROCQRUNTIMELIB=/opt/soma/lib/soma-runtime
+export XDG_CACHE_HOME=/tmp/soma-cache
+exec /opt/soma/bin/soma "$@"
+WRAPPER
+chmod +x "$dest/usr/bin/soma"
+tar cf /out/overlay.tar -C "$dest" .
+LINUX
+mkdir "$stage/root"
+tar xf "$stage/overlay.tar" -C "$stage/root"
+out=_build/soma-check-root
+if [ -d "$out" ]; then mv "$out" "$stage/previous"; fi
+mv "$stage/root" "$out"
+echo "Soma checker for $revision staged in $out"
