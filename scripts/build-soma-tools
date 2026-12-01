@@ -8,7 +8,7 @@ stage=$(mktemp -d "$PWD/_build/soma-check.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 revision=$(git -C "$src" rev-parse HEAD)
 git -C "$src" archive "$revision" > "$stage/source.tar"
-container run --rm -i --cpus 6 --memory 8G -v "$stage:/out" debian:trixie-slim sh -es <<'LINUX'
+cat > "$stage/build.sh" <<'LINUX'
 set -eu
 export HOME=/root OPAMROOT=/opt/opam OPAMYES=1 OPAMROOTISOK=1 OPAMJOBS=6
 apt-get update -qq
@@ -46,6 +46,7 @@ WRAPPER
 chmod +x "$dest/usr/bin/soma"
 tar cf /out/overlay.tar -C "$dest" .
 LINUX
+container run --rm --cpus 6 --memory 8G -v "$stage:/out" debian:trixie-slim sh /out/build.sh
 mkdir "$stage/root"
 tar xf "$stage/overlay.tar" -C "$stage/root"
 out=_build/soma-check-root
