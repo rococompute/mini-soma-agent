@@ -20,6 +20,18 @@ Parameter setsid : unit -> nat.
 Extract Constant setsid => "Unix.setsid".
 Parameter execve : forall {A : Type}, string -> system.Array.t string -> system.Array.t string -> A.
 Extract Constant execve => "Unix.execve".
+Parameter fd : Type.
+Extract Inlined Constant fd => "Unix.file_descr".
+Parameter stdin_fd stdout_fd stderr_fd : fd.
+Extract Constant stdin_fd => "Unix.stdin".
+Extract Constant stdout_fd => "Unix.stdout".
+Extract Constant stderr_fd => "Unix.stderr".
+Parameter input_fd : system.In_channel.t -> fd.
+Extract Constant input_fd => "Unix.descr_of_in_channel".
+Parameter output_fd : system.Out_channel.t -> fd.
+Extract Constant output_fd => "Unix.descr_of_out_channel".
+Parameter dup2 : fd -> fd -> unit.
+Extract Constant dup2 => "(Unix.dup2 ~cloexec:false)".
 Parameter kill : int -> int -> unit.
 Extract Constant kill => "Unix.kill".
 Parameter child_exit : forall {A : Type}, nat -> A.

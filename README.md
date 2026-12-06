@@ -1,12 +1,12 @@
 # mini-soma-agent
 
-A shell-only coding agent written in Soma. The native CLI and the Solo5/HVT image use the same turn loop in [agent.soma](agent.soma). It asks ChatGPT by default (or DeepSeek when selected) for a single fenced Bash action, runs each action in a fresh shell in the same workspace, returns status and output to the conversation, and stops on the submission command or after twelve requests. The reference workflow is [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent/tree/04d809c).
+A shell-only coding agent written in Soma. The native CLI and the Solo5/HVT image use the same turn loop in [agent.soma](agent.soma). It asks ChatGPT by default (or DeepSeek when selected) for a single action in a `bash` fence, runs each action in a fresh shell in the same workspace, returns status and output to the conversation, and stops on the submission command or after twelve requests. The reference workflow is [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent/tree/04d809c).
 
-[image.soma](image.soma) is compiled into the ARM64 HVT and called directly by Kykeon's boot sequence. It holds the conversation, chooses when to query or execute, and handles submission. Kykeon provides the guest OS facilities. The disk contains Bash, curl, their dependencies, and a small [Soma I/O worker](helper.soma). The worker performs one operation at a time through a pair of guest files. The [provider and shell operations](effects.soma) are shared with the native CLI. The application uses typed library bindings and compiler-generated OCaml.
+[image.soma](image.soma) is compiled into the ARM64 HVT and called directly by Kykeon's boot sequence. It holds the conversation, chooses when to query or execute, and handles submission. Guest actions run in Kykeon’s built-in `/bin/sh`. When the guest includes jj, `git status` suggests `jj st` and exits with status 1. The native CLI uses the host’s Bash. The disk contains Bash, curl, their dependencies, and a small [Soma I/O worker](helper.soma). The worker performs one operation at a time through a pair of guest files. The [provider and shell operations](effects.soma) are shared with the native CLI. The application uses typed library bindings and compiler-generated OCaml.
 
 ## Build and boot
 
-On Apple Silicon use the sibling Soma compiler, the prepared sibling Kykeon unikernel source and its `kykeon` Solo5 opam switch, and Apple Container for the Linux tools. The native opam switch needs Dune, Yojson and Batteries. The image build uses Kykeon's generated runtime sources, vendored Mirage dependencies, and boot manifest. Set `SOMA`, `SOMA_OCAML_SWITCH`, `KYKEON`, or `KYKEON_SWITCH` to select other installations.
+On Apple Silicon use the sibling Soma compiler, the prepared sibling Kykeon unikernel source and its `kykeon` Solo5 opam switch, and Apple Container for the Linux tools. The native opam switch needs Dune, Yojson and Batteries. The image build uses Kykeon's generated runtime sources, vendored Mirage dependencies, and boot manifest. After updating Kykeon, run `make -C ../kykeon/unikernel soma-products` before rebuilding the HVT so the guest shell can launch the checker's executable script. Set `SOMA`, `SOMA_OCAML_SWITCH`, `KYKEON`, or `KYKEON_SWITCH` to select other installations.
 
 ```sh
 container system start
@@ -31,7 +31,7 @@ solo5="$HOME/.opam/kykeon/bin"
 ## Developing a Soma unikernel application
 
 Inside the guest, the agent can search a project with `find` and `rg`, edit it
-with `apply_patch`, and review the result with `diff -u`. Each Bash action
+with `apply_patch`, and review the result with `diff -u`. Each shell action
 sees the files left by the preceding one.
 
 Run `python3 tests/soma_app.py` after building the image to exercise the
@@ -104,7 +104,7 @@ bound to `chatgpt` in the broker's tokens file. Put only the capability in the
 guest's `/etc/mini-soma.cap` and pass
 `--env=MINI_SOMA_BROKER=http://GATEWAY:PORT` using the broker's VM-accessible
 address and the matching network allow-list. The guest sends its conversation
-through the broker and executes Bash only after receiving a completed reply.
+through the broker and runs the shell action after receiving a completed reply.
 A native process using an existing broker can select its capability file with
 `MINI_SOMA_CAP_FILE`. See [Kykeon's broker](https://github.com/rococompute/kykeon/tree/main/broker)
 for route configuration.

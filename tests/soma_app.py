@@ -32,6 +32,8 @@ class AppBroker(Broker):
         steps = []
         if self.server.use_checker:
             steps.append(("soma check main.soma", 1, ("main.exp", "Unable to unify")))
+        if self.server.use_jj:
+            steps.append(("git status", 1, ("Use `jj` not `git`: run `jj st`",)))
         steps.extend([
             ("find . -name main.soma && rg -n 'before edit' main.soma && cp main.soma main.orig",
              0, ('2:main := print "before edit".',)),
@@ -81,7 +83,7 @@ def main():
         finally:
             server.shutdown()
             thread.join()
-        if errors or len(turns) != (6 if options.checker else 4) or "Submitted." not in log:
+        if errors or len(turns) != 4 + 2 * options.checker + options.jj or "Submitted." not in log:
             raise RuntimeError(f"Guest edit failed: {errors}")
         match = re.search(r'dump /home/agent/main.soma \((\d+) bytes\) -----\n', log)
         if not match:

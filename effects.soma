@@ -30,15 +30,24 @@ Fixpoint monitor (polls pid : nat) (output : string) (deadline : PrimFloat.float
   | (_, result) => sequence (stop_group pid) (fun _ => status_text result)
   end.
 
-Definition shell command := timed "shell" (fun _ => recover (fun _ => temporary (fun output =>
+Definition redirect_input (_ : unit) :=
+  system.In_channel.with_open_bin "/dev/null" (fun input => dup2 (input_fd input) stdin_fd).
+Definition redirect_output path :=
+  system.Out_channel.with_open_bin path (fun capture =>
+    sequence (dup2 (output_fd capture) stdout_fd) (fun _ => dup2 stdout_fd stderr_fd)).
+
+Definition run_shell (path : string) (args : list string) command := timed "shell" (fun _ => recover (fun _ => temporary (fun output =>
   match fork tt with
   | O => recover (fun _ => sequence (setsid tt) (fun _ =>
-    execve "/bin/bash" (system.Array.of_list ["bash"; "--noprofile"; "--norc"; "-c";
-      "exec </dev/null >""$1"" 2>&1; exec /bin/bash --noprofile --norc -c ""$2""";
-      "mini-soma"; output; command]) (system.Array.of_list (clean_env tt)))) (fun _ => child_exit 127)
+    sequence (redirect_input tt) (fun _ => sequence (redirect_output output) (fun _ =>
+      execve path (system.Array.of_list (args ++ ["-c"; command]))
+        (system.Array.of_list (clean_env tt)))))) (fun _ => child_exit 127)
   | S n => let status := monitor 6100 (S n) output (PrimFloat.add (now tt) 30.0%float) in
     cat status (cat nl (read_prefix output 8192))
   end)) (fun error => cat "shell error: " (system.Printexc.to_string error))).
+
+Definition shell := run_shell "/bin/bash" ["bash"; "--noprofile"; "--norc"].
+Definition guest_shell := run_shell "/bin/sh" ["sh"].
 
 Definition field := json.Basic.Util.member.
 Definition text_field key node := json.Basic.Util.to_string (field key node).

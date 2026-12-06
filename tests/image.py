@@ -1,4 +1,4 @@
-"""Boot the HVT and exercise the real broker protocol and Bash without a model key."""
+"""Boot the HVT and exercise the real broker protocol and the guest shell without a model key."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
 import json
@@ -30,8 +30,12 @@ class Broker(BaseHTTPRequestHandler):
         elif len(turns) == 2:
             assert history[-1]["content"] == "exit 7\nchecked\n", history[-1]
             answer = "```bash\ncat greeting\n```"
+        elif len(turns) == 3:
+            assert history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
+            answer = "```bash\ngit status\n```"
         else:
-            assert len(turns) == 3 and history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
+            assert len(turns) == 4
+            assert history[-1]["content"].startswith("exit 128\nfatal: not a git repository"), history[-1]
             answer = "```bash\necho COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT\n```"
         return answer
 
@@ -99,10 +103,10 @@ def main():
                 turns.clear()
                 log = boot(disk, port, "mini-soma-agent 'repair greeting'", broker_env=broker_env)
                 assert "Submitted." in log and "greeting (11 bytes) -----\nhello-soma\n" in log, log
-                assert len(turns) == 4 and not errors, errors
+                assert len(turns) == 5 and not errors, errors
         finally:
             broker.shutdown()
-    print("HVT boot, four broker turns, real Bash edit, exit status and persistent workspace passed")
+    print("HVT boot, five broker turns, built-in shell edit, exit status and persistent workspace passed")
 
 if __name__ == "__main__":
     main()

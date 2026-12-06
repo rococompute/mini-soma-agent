@@ -19,6 +19,6 @@ Definition service (state : unit) :=
     let body := slice 1 (size raw) raw in
     let '(ok, result) := if same (slice 0 1 raw) "Q" then
       query_body body
-      else (true, shell body) in
+      else (true, guest_shell body) in
     publish (cat (if ok then "1" else "0") result)).
 Definition main := Host.forever service tt.
