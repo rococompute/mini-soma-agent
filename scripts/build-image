@@ -81,5 +81,8 @@ if not (overlay / "usr/bin/mini-soma-effect").is_file():
     raise SystemExit("Build the guest tools with scripts/build-guest first")
 disk = stage / "root"
 disk.mkdir(exist_ok=True)
-run("rsync", "-a", "--delete", "--exclude=/usr/bin/mini-soma-agent", str(overlay) + "/", str(disk) + "/")
+# The Linux benchmark overlay includes GNU Bash. Leave both Bash paths free
+# for Kykeon to install its built-in shell, including on incremental rebuilds.
+run("rsync", "-a", "--delete-excluded", "--exclude=/usr/bin/mini-soma-agent",
+    "--exclude=/bin/bash", "--exclude=/usr/bin/bash", str(overlay) + "/", str(disk) + "/")
 run(kykeon / "scripts/mkrootfs.sh", out / "rootfs.tar", str(disk) + "=/")

@@ -29,9 +29,11 @@ class Broker(BaseHTTPRequestHandler):
             answer = "```bash\nprintf 'hello-soma\\n' > greeting; echo checked >&2; exit 7\n```"
         elif len(turns) == 2:
             assert history[-1]["content"] == "exit 7\nchecked\n", history[-1]
-            answer = "```bash\ncat greeting\n```"
+            answer = "```bash\nbash -c 'file /bin/bash' && /bin/bash -c 'cat greeting'\n```"
         elif len(turns) == 3:
-            assert history[-1]["content"] == "exit 0\nhello-soma\n", history[-1]
+            assert history[-1]["content"].splitlines() == [
+                "exit 0", "/bin/bash: ELF 64-bit LSB executable, ARM aarch64 (kykeon builtin)", "hello-soma"
+            ], history[-1]
             answer = "```bash\ngit status\n```"
         else:
             assert len(turns) == 4
@@ -88,6 +90,8 @@ def main():
         disk = Path(tmp) / "root.tar"
         shutil.copyfile(project / "_build/rootfs.tar", disk)
         with tarfile.open(disk, "a") as archive:
+            paths = {name.removeprefix("./") for name in archive.getnames()}
+            assert paths.isdisjoint({"bin/bash", "usr/bin/bash"}), "Bash payload shadows Kykeon's shell"
             contents = b"test-cap"
             info = tarfile.TarInfo("./etc/mini-soma.cap")
             info.size = len(contents)
